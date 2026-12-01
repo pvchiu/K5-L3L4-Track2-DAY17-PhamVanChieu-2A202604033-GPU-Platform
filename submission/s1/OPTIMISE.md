@@ -9,6 +9,7 @@
 | [train-batch32-workers2](../../results/s1/bench_train-batch32-workers2.json) | 1208 | 1808 | 8.30 | 100% |
 | [train-batch32-workers2-infer32](../../results/s1/bench_train-batch32-workers2-infer32.json) | 1213 | 2237 | 12.14 | 100% |
 
-- **Batch train.** Từ profile, tôi thử tăng batch train lên 32 để kiểm tra [giả thuyết]. Kết quả [trước và sau] phù hợp với [cách giải thích].
-- **Worker.** Tôi thử 2 worker để kiểm tra [giả thuyết]. Thay đổi này không giúp mục tiêu [chỉ số] vì số đo chuyển từ [trước] sang [sau].
+
+- **Batch train.** Profile cho thấy thời gian chuyển dữ liệu và tính toán lớn hơn thời gian chờ dữ liệu. Tôi tăng batch train từ 16 lên 32 để kiểm tra liệu xử lý nhiều ảnh mỗi bước có giảm chi phí điều phối trên mỗi ảnh hay không. Tốc độ train tăng từ 732 lên 1.123 ảnh/s. Phép đo gộp truyền dữ liệu và tính toán nên chưa xác định được mỗi yếu tố đóng góp bao nhiêu.
+- **Worker.** Baseline chờ dữ liệu khoảng 9,16 ms mỗi bước, nên tôi thử hai worker để chuẩn bị ảnh song song. So với lượt ngay trước, train tăng từ 1.123 lên 1.208 ảnh/s. Thay đổi này bất lợi cho độ trễ inference trong lần đo: p95 tăng từ 4,12 lên 8,30 ms, còn throughput giảm từ 1.863 xuống 1.808 ảnh/s. Chi phí điều phối và độ dao động khi lấy batch là các giả thuyết cần đo thêm.
 - **Batch inference và export.** Tôi chọn [lượt đã export](../../results/s1.json) vì ưu tiên throughput cho xử lý ảnh theo lô. Khi tăng batch inference từ 16 lên 32, throughput tăng từ 1.808 lên 2.237 ảnh/s và p95 mỗi batch tăng từ 8,30 lên 12,14 ms. Tôi chấp nhận độ trễ mỗi batch cao hơn để xử lý được nhiều ảnh hơn mỗi giây.

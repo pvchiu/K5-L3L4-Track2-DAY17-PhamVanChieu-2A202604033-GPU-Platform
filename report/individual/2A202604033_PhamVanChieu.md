@@ -1,54 +1,45 @@
 # Báo cáo cá nhân · Lab 17
 
-> Đổi tên file theo `MSSV_HoTen.md`, điền thông tin thật và thay các đoạn hướng dẫn bên dưới bằng phần trình bày của bạn. Không dùng AI viết báo cáo thay mình. Các link có sẵn trỏ đến nơi bạn sẽ tạo bằng chứng; kiểm tra lại trước khi nộp.
-
 ## 1. Thông tin học viên
 
-- Họ và tên:
-- MSSV: 2A202604033
-- Lớp: L3-Track2-H202
-- Email: chieuchieupham1011@gmail.com
-- Link repo bài nộp: https://github.com/pvchiu/K5-L3L4-Track2-DAY17-PhamVanChieu-2A202604033-GPU-Platform
-- Ngày học Day17 theo lịch lớp: [Điền theo LMS]
-- Môi trường S1 và laptop S2:
-- Nguồn S1: số đo GPU của mình hoặc fixture dự phòng; ghi rõ lựa chọn và lý do.
+| Mục | Thông tin |
+|---|---|
+| Họ và tên | Phạm Văn Chiều |
+| MSSV | 2A202604033 |
+| Lớp | L3-Track2-H202 |
+| Email | chieuchieupham1011@gmail.com |
+| Ngày học Day17 | 01/12/2026 |
+| Môi trường S1 | Google Colab, Tesla T4, PyTorch 2.14.1+cu130 |
+| Môi trường S2 | Laptop Windows 11, Python 3.14.6, 8 worker trong matrix |
+
+[Repo bài nộp](https://github.com/pvchiu/K5-L3L4-Track2-DAY17-PhamVanChieu-2A202604033-GPU-Platform) · [Môi trường GPU](../../results/env.json) · [Môi trường laptop](../../results/local.json)
 
 ## 2. Tóm tắt cách làm
 
-Trình bày ngắn đường đi từ profile GPU đến cách chạy song song, policy scale và thiết kế ứng dụng. Nêu checkpoint đã hoàn thành, checkpoint chưa hoàn thành và giới hạn bằng chứng của mình.
+Tôi đo baseline và profile trên GPU thật, thay đổi từng yếu tố và export lượt ưu tiên throughput. Trên laptop, tôi lưu dự đoán trước khi chạy matrix, sau đó kiểm tra scaling, chia dữ liệu và mô phỏng autoscale. Tôi dùng các kết quả này để thiết kế dịch vụ phân loại ảnh kiện hàng theo lô.
 
 ## 3. Kết quả và bằng chứng
 
-| Phần | Bằng chứng chính |
+| Phần | Kết quả và đường dẫn |
 |---|---|
-| S1 | [STACK](../../submission/s1/STACK.md) · [OPTIMISE](../../submission/s1/OPTIMISE.md) · [Export GPU](../../results/s1.json) |
-| S2 | [Dự đoán trước matrix](../../submission/s2/predictions.yaml) · [FINDINGS](../../submission/s2/FINDINGS.md) · [Export S2](../../results/s2.json) |
-| S3 | [DESIGN](../../submission/s3/DESIGN.md) · [Cấu hình](../../submission/s3/design.yaml) · [Nhận ảnh](../../submission/s3/manifests/ingest.yaml) · [Worker GPU](../../submission/s3/manifests/classifier.yaml) |
-
-### S1 — GPU
-
-Dẫn đến [STACK.md](../../submission/s1/STACK.md), [OPTIMISE.md](../../submission/s1/OPTIMISE.md) và [s1.json](../../results/s1.json). Ghi tag baseline, các tag tối ưu, tag được export và đường dẫn raw benchmark/profile tương ứng. Giải thích thay đổi không giúp ích trong OPTIMISE bằng số của chính mình.
-
-### S2 — Cụm worker
-
-Dẫn đến [dự đoán ban đầu](../../submission/s2/predictions.yaml), [FINDINGS.md](../../submission/s2/FINDINGS.md) và [s2.json](../../results/s2.json). Ghi commit lưu dự đoán trước matrix; chỉ ra bằng chứng spawn, matrix, scaling, shard và so sánh hai policy.
-
-### S3 — Thiết kế scale
-
-Ghi ứng dụng được chọn và vị trí trả lời tám câu hỏi trong [DESIGN.md](../../submission/s3/DESIGN.md). Nếu làm bonus, dẫn đến các lệnh, số đo và giải thích tương ứng.
+| S1 | Baseline và ba lượt thử, chọn train-batch32-workers2-infer32. [Stack](../../submission/s1/STACK.md) · [Phân tích và các benchmark](../../submission/s1/OPTIMISE.md) · [Profile](../../results/s1/profile_baseline_summary.json) · [Export](../../results/s1.json) |
+| S2 | Dự đoán lưu ở commit 01be9a5 trước matrix. [Dự đoán](../../submission/s2/predictions.yaml) · [Matrix](../../results/s2/matrix.json) · [Phân tích và các phép đo](../../submission/s2/FINDINGS.md) · [Export](../../results/s2.json) |
+| S3 | Thiết kế phân loại ảnh theo lô, với tám câu trả lời trong tài liệu thiết kế. [Thiết kế](../../submission/s3/DESIGN.md) · [Sizing](../../submission/s3/design.yaml) · [Manifest nhận ảnh](../../submission/s3/manifests/ingest.yaml) · [Manifest GPU](../../submission/s3/manifests/classifier.yaml) |
 
 ## 4. Quyết định kỹ thuật
 
-Quyết định tôi có thể giải thích khi vấn đáp là [quyết định]. Số liệu tôi dùng là [số, đơn vị và nguồn]. Nếu [điều kiện] thay đổi, tôi sẽ [điều chỉnh].
+Tôi chọn batch inference 32 vì ưu tiên throughput xử lý ảnh theo lô. Lượt được export đạt khoảng 2.237 ảnh/s và p95 mỗi batch 12,14 ms trên một T4. Nếu SLO đầu cuối chặt hơn, tôi sẽ đo thêm thời gian gom batch và thời gian chờ, rồi kiểm tra lại batch size và số replica.
 
 ## 5. Khó khăn và cách xử lý
 
-Colab từng kẹt khi cấp GPU T4. Tôi xác nhận phiên GPU đã hoạt động khi `nvidia-smi` hiện Tesla T4 và benchmark baseline chạy thành công.
+Colab từng kẹt khi cấp GPU T4. Tôi xác nhận phiên GPU đã hoạt động khi nvidia-smi hiện Tesla T4 và benchmark baseline chạy thành công. Số liệu S1 lấy từ phiên đo này.
 
 ## 6. Tự đánh giá
 
-Đối chiếu CP1–CP5 và rubric. Dẫn kết quả tự kiểm, nêu các mục chưa đạt; phân biệt điểm script ước tính với điểm TA chưa chấm. Ghi công cụ AI đã dùng, mục đích và phần bạn tự kiểm chứng nếu có.
+Repo có bằng chứng môi trường, benchmark S1, dự đoán và kết quả S2, cùng thiết kế S3. Throughput S1 tăng so với baseline và còn dưới mức mục tiêu tham khảo của bộ chấm. Các giả định tải và SLO của S3 cần kiểm chứng bằng load test đầu cuối. Điểm từ lệnh grade chỉ là ước tính phần chấm bằng script.
+
+Tôi dùng Codex để tìm lỗi, sửa code S2, chạy kiểm tra trên laptop, chuẩn bị cấu hình S3 và biên tập các tài liệu từ số đo và các hướng tôi đã chọn. Tôi đã thực hiện benchmark S1 trên Colab và chọn cấu hình export.
 
 ## 7. Tài liệu tham khảo
 
-Liệt kê nguồn code, dữ liệu và tài liệu ngoài repo đã sử dụng, kèm link và phần được tham khảo. Nếu không dùng nguồn ngoài, ghi rõ.
+Hướng dẫn và quy định Lab 17, cùng số liệu được xuất từ các lệnh của repo. [Hướng dẫn lab](../../README.md) · [Quy định](../../RULES.md) · [Rubric](../../RUBRIC.md)

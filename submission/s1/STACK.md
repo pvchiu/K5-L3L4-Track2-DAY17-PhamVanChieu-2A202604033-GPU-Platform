@@ -11,8 +11,9 @@
 
 [Nguồn cấu hình GPU](../../results/env.json)
 
-Chuỗi môi trường tôi dùng đi từ Tesla T4 qua driver NVIDIA và CUDA đến PyTorch. PyTorch dùng cuDNN cho các phép toán như convolution.
 
-- **Vai trò từng tầng.** GPU thực thi [loại công việc]. Driver và CUDA giúp PyTorch [vai trò]. cuDNN hỗ trợ [phép toán].
-- **Tương thích driver.** Nếu wheel cần CUDA mới hơn mức driver hỗ trợ, biểu hiện có thể là [lỗi khi khởi tạo CUDA]. Lỗi thuộc tầng [tầng gây lỗi].
-- **Tương thích kernel.** Nếu image chỉ có kernel cho sm_90, Tesla T4 có thể gặp [lỗi khi chạy kernel] vì [điều kiện tương thích].
+Tesla T4 thực thi các kernel song song. Driver NVIDIA quản lý thiết bị và cung cấp giao diện để CUDA gửi lệnh xuống GPU. CUDA runtime hỗ trợ cấp phát bộ nhớ, truyền dữ liệu và khởi chạy kernel. PyTorch điều phối tensor và mô hình, còn cuDNN cung cấp các phép toán tối ưu như convolution.
+
+Nếu bản CUDA mà wheel PyTorch sử dụng yêu cầu driver mới hơn driver đang có, PyTorch có thể báo lỗi driver quá cũ khi khởi tạo CUDA. Đây là vấn đề giữa driver và CUDA runtime.
+
+Tesla T4 có compute capability 7.5. Nếu image chỉ chứa mã máy GPU biên dịch cho sm_90 và thiếu mã tương thích với sm_75, khởi chạy kernel trên T4 có thể báo lỗi `no kernel image is available for execution on the device`.
