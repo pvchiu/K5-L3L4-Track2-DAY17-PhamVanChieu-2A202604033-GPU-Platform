@@ -26,7 +26,7 @@ from lab.common import DATA
 
 IMAGE_SIZE = 64          # the camera crop size used at the sorting station
 BATCH_SIZE = 32
-INFER_BATCH = 32
+INFER_BATCH = 128
 NUM_WORKERS = 2
 MEAN, STD = (0.491, 0.482, 0.447), (0.247, 0.243, 0.262)
 
@@ -54,13 +54,28 @@ def make_optimizer(model):
 
 
 def train_loader():
-    return torch.utils.data.DataLoader(ParcelImages("train"), batch_size=BATCH_SIZE,
+    return torch.utils.data.DataLoader(BatchedInferenceImages("train"), batch_size=BATCH_SIZE,
                                        shuffle=True, num_workers=NUM_WORKERS)
 
 
+class BatchedInferenceImages(ParcelImages):
+    def __getitems__(self, indices):
+        images = np.stack([
+            np.asarray(Image.fromarray(self.x[i]).resize(
+                (IMAGE_SIZE, IMAGE_SIZE), Image.BILINEAR
+            ))
+            for i in indices
+        ])
+        x = torch.from_numpy(images).permute(0, 3, 1, 2).float().div_(255)
+        mean = torch.tensor(MEAN).view(1, 3, 1, 1)
+        std = torch.tensor(STD).view(1, 3, 1, 1)
+        x.sub_(mean).div_(std)
+        return [(image, int(self.y[i])) for image, i in zip(x, indices)]
+
+
 def infer_loader():
-    return torch.utils.data.DataLoader(ParcelImages("test"), batch_size=INFER_BATCH,
-                                       shuffle=False, num_workers=NUM_WORKERS)
+    return torch.utils.data.DataLoader(BatchedInferenceImages("test"), batch_size=INFER_BATCH,
+                                       shuffle=False, num_workers=NUM_WORKERS, persistent_workers=True)
 
 
 def train_one_epoch(model, opt, loader, device) -> list[float]:
@@ -79,9 +94,12 @@ def train_one_epoch(model, opt, loader, device) -> list[float]:
 
 
 def prepare_for_inference(model, device):
-    return model.to(device).eval()
+    model = model.to(device).eval()
+    if torch.device(device).type == "cuda" and torch.version.hip is None:
+        model.half()
+    return model
 
 
 @torch.no_grad()
 def infer_step(model, x):
-    return model(x)
+    return model(x.to(dtype=model.conv1.weight.dtype))

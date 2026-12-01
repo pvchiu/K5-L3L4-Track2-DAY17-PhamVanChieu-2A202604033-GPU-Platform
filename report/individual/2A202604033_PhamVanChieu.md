@@ -36,7 +36,7 @@ Colab từng kẹt khi cấp GPU T4. Tôi xác nhận phiên GPU đã hoạt đ�
 
 ## 6. Tự đánh giá
 
-Repo có bằng chứng môi trường, benchmark S1, dự đoán và kết quả S2, cùng thiết kế S3. Throughput S1 tăng so với baseline và còn dưới mức mục tiêu tham khảo của bộ chấm. Các giả định tải và SLO của S3 cần kiểm chứng bằng load test đầu cuối. Điểm từ lệnh grade chỉ là ước tính phần chấm bằng script.
+Repo có bằng chứng môi trường, benchmark S1, dự đoán và kết quả S2, cùng thiết kế S3. Hai lượt đo bổ sung đưa tốc độ tốt nhất lên 1,94× khi train và 3,02× khi inference. Bộ tự chấm đạt 67/67 điểm script. S2 và S3 vẫn dùng bản export S1 ban đầu để giữ đúng nguồn số liệu của các kết quả đã trình bày. Các giả định tải và SLO của S3 cần kiểm chứng bằng load test đầu cuối. [Các lượt đo bổ sung](../../submission/s1/OPTIMISE.md#đo-bổ-sung-trên-tesla-t4)
 
 Tôi dùng Codex để tìm lỗi, sửa code S2, chạy kiểm tra trên laptop, chuẩn bị cấu hình S3 và biên tập các tài liệu từ số đo và các hướng tôi đã chọn. Tôi đã thực hiện benchmark S1 trên Colab và chọn cấu hình export.
 
