@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parcel-ingest
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: parcel-ingest
+  template:
+    metadata:
+      labels:
+        app: parcel-ingest
+    spec:
+      containers:
+        - name: ingest
+          # Image giả định của ứng dụng, cần build trước khi triển khai.
+          image: parcel-ingest:design
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: parcel-queue-connection
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: parcel-ingest
+spec:
+  selector:
+    app: parcel-ingest
+  ports:
+    - port: 80
+      targetPort: http

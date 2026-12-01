@@ -1,0 +1,54 @@
+app:
+  name: "Phân loại ảnh kiện hàng theo lô"
+  one_line: "Các kho tải ảnh lên theo lô và nhận kết quả phân loại theo mã ảnh."
+load:
+  peak_rps: 3000
+  peak_to_avg: 10
+  slo_p95_ms: 2000
+  assumption_why: "Giả định 30 kho gửi cùng lúc, mỗi kho gửi 100 ảnh trong 1 giây. Một request trong sizing tương ứng một ảnh. Tải trung bình giả định là 300 ảnh/s."
+tiers:
+  - name: ingest
+    kind: Deployment
+    bound: io
+    load_share: 1.0
+    per_replica_rps: 1000 # Giả định cần kiểm chứng bằng load test.
+    target_util: 0.7
+    replicas_peak: 5
+    replicas_min: 2
+    latency_s: 0.05 # Giả định độ trễ trung bình của tầng nhận ảnh.
+    in_flight: 150
+    cold_start_s: 1.0 # Giả định cho tiến trình nhận ảnh.
+    scale_signal: concurrency
+    gpu: {type: none, per_replica: 0, sharing: none}
+  - name: classifier
+    kind: Deployment
+    bound: gpu
+    load_share: 1.0
+    per_replica_rps: 2237.4829823619098 # S1, ước tính năng lực inference trước overhead của dịch vụ.
+    target_util: 0.7
+    replicas_peak: 2
+    replicas_min: 1
+    latency_s: 0.5 # Giả định thời gian trung bình qua tầng hàng đợi và suy luận.
+    in_flight: 1500
+    cold_start_s: 5.0 # Ngân sách giả định cho cấp pod, kéo image và nạp model.
+    scale_signal: queue_depth
+    gpu: {type: Tesla T4, per_replica: 1, sharing: dedicated}
+evidence:
+  from_s1: {X_gpu_img_s: 2237.4829823619098, T_cold_s: 0.27244708800003536}
+  from_s2: {queue_policy_p95_wait_s: 2, cpu_policy_p95_wait_s: 175}
+cost:
+  gpu_hour_usd: 0.5 # Giá giả định cho mô hình chi phí, không phải báo giá.
+  gpu_hours_per_day_min: 24
+  gpu_hours_per_day_peak: 48
+  usd_per_1k_requests: 0.0006558641975308642 # 17 USD/ngày / 25.92 triệu ảnh × 1000.
+  # Kịch bản: 14 giờ với 1 GPU + 10 giờ với 2 GPU, trung bình 300 ảnh/s.
+failure_modes:
+  - what: "Nhiều kho gửi đồng thời làm ảnh chờ quá ngân sách độ trễ."
+    detect: "Theo dõi tuổi tin nhắn cũ nhất, độ sâu hàng đợi và p95 thời gian trả nhãn."
+    respond: "Làm nóng trước 2 worker cho đợt tải dự kiến và giới hạn tốc độ nhận theo kho khi backlog vượt ngân sách."
+  - what: "Ảnh hỏng bị retry nhiều lần và chiếm chỗ ảnh hợp lệ."
+    detect: "Theo dõi lỗi giải mã và số lần retry theo mã ảnh."
+    respond: "Đưa ảnh lỗi định dạng vào hàng đợi lỗi và trả trạng thái cho kho."
+  - what: "Worker bị dừng sau suy luận và trước khi xác nhận tin nhắn."
+    detect: "Theo dõi số tin nhắn phát lại và khóa idempotency bị trùng."
+    respond: "Chỉ xác nhận sau khi lưu nhãn bền vững, ghi kết quả theo mã kho, mã ảnh và phiên bản model."

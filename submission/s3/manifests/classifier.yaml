@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: parcel-classifier
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: parcel-classifier
+  template:
+    metadata:
+      labels:
+        app: parcel-classifier
+    spec:
+      containers:
+        - name: classifier
+          # Image giả định chứa worker và model; /ready chỉ trả 200 sau warmup.
+          image: parcel-classifier:design
+          ports:
+            - name: health
+              containerPort: 8080
+          envFrom:
+            - secretRef:
+                name: parcel-queue-connection
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+          startupProbe:
+            httpGet:
+              path: /ready
+              port: health
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: health
